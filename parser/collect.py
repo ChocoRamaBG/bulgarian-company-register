@@ -142,9 +142,9 @@ class Collector:
                 if store.valid_uic(f"{number:09d}"):
                     self.visit(f"{number:09d}")
             self.state["list_index"] += 1
-            if self.state["list_index"] % 200 == 0:
+            if self.state["list_index"] % 50 == 0:
                 store.save_state(self.state)
-                log(f"List: {self.state['list_index']} of {len(known)}")
+                log(f"List: {self.state['list_index']} of {len(known)}; {self.counts}")
 
     def again(self) -> None:
         order = list(self.saved)
