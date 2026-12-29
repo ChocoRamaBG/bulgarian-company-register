@@ -14,7 +14,7 @@ if __name__ == "__main__":
     source = parser.parse_args().source
     if store.parts():
         raise SystemExit("The data folder already has records")
-    kept, people, empty = set(), 0, []
+    kept, closed, people, empty = set(), 0, 0, []
     files = sorted(source.glob("registry_agency_data_mega*.csv"), key=lambda path: int(path.stem.rsplit("part", 1)[1]) if "part" in path.stem else 1)
     number, handle, writer = 0, None, None
     with (store.DATA / "skipped_uics.txt").open("w") as skipped:
@@ -38,10 +38,11 @@ if __name__ == "__main__":
                         writer.writeheader()
                     writer.writerow(clean)
                     kept.add(clean["UIC_Query"])
+                    closed += clean["Заглавие (Статус)"] == store.CLOSED
     handle.close()
     shutil.copy(source / "100_percent_valid_uics.txt", store.DATA / "known_uics.txt")
     for uic in dict.fromkeys(empty):
         if uic not in kept:
             store.add_to_list("known_uics.txt", uic)
     store.save_state({"list_index": json.loads((source / "savegame_registry_agency.json").read_text())["priority_index"], "recheck_index": 0})
-    print(f"Companies {len(kept)}, sole traders left out {people}, empty pages to read again {len(empty)}, files {number}")
+    print(f"Companies {len(kept) - closed}, struck off {closed}, sole traders left out {people}, empty pages to read again {len(empty)}, files {number}")

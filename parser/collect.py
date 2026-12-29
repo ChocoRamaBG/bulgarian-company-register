@@ -3,7 +3,7 @@
 
 Order of work: 1) newly registered companies, 2) the numbers around every
 number in known_uics.txt, 3) companies already saved, again from the oldest,
-so that a move or a new name is noticed. Nothing about people is saved.
+so that a move, a new name or a closed company is noticed. Nothing about people is saved.
 """
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ class Collector:
         self.saved = {row["UIC_Query"]: {field: row[field] for field in ("Фирма/Наименование", "Правна форма", "Населено място", "Адрес", "Заглавие (Статус)")} for row in store.rows()}
         self.skipped = set(store.read_list("skipped_uics.txt"))
         self.failed = set(store.read_list("failed_uics.txt"))
-        self.counts = {"new": 0, "changed": 0, "no company": 0, "errors": 0}
+        self.counts = {"new": 0, "changed": 0, "closed": 0, "no company": 0, "errors": 0}
 
     def visit(self, uic: str, again: bool = False) -> str:
         if not again and (uic in self.saved or uic in self.skipped):
@@ -117,7 +117,7 @@ class Collector:
             return "person" if found else "empty"
         facts = {field: row[field] for field in ("Фирма/Наименование", "Правна форма", "Населено място", "Адрес", "Заглавие (Статус)")}
         if self.saved.get(uic) != facts:
-            self.counts["changed" if uic in self.saved else "new"] += 1
+            self.counts["closed" if row["Заглавие (Статус)"] == store.CLOSED else "changed" if uic in self.saved else "new"] += 1
             store.append(row)
             self.saved[uic] = facts
         return "company"
@@ -147,7 +147,7 @@ class Collector:
                 log(f"List: {self.state['list_index']} of {len(known)}; {self.counts}")
 
     def again(self) -> None:
-        order = list(self.saved)
+        order = [uic for uic, facts in self.saved.items() if facts["Заглавие (Статус)"] != store.CLOSED]
         while order and not self.finished():
             self.visit(order[self.state["recheck_index"] % len(order)], again=True)
             self.state["recheck_index"] = (self.state["recheck_index"] + 1) % len(order)

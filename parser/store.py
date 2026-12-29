@@ -12,6 +12,7 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 NAME = "registry_agency_data_mega"
 PART_BYTES = 20_000_000  # Small files keep each update of the repository small.
 ACTIVITY = 500
+CLOSED = "Заличен търговец/ЮЛНЦ"
 FIELDS = ["UIC_Query", "URL", "Заглавие (Статус)", "Състояние към дата", "ЕИК/ПИК", "Фирмено дело", "Фирма/Наименование", "Правна форма",
           "Държава", "Област и Община", "Населено място", "Адрес", "Предмет на дейност"]
 # The name of a sole trader is the name of a person.
@@ -33,7 +34,13 @@ def valid_uic(value: str) -> bool:
 
 
 def company(row: dict) -> dict | None:
-    """The public company facts of a record, or None for people and empty pages."""
+    """The public company facts of a record, or None for people and empty pages.
+
+    A struck-off entry keeps only its number and date: the title of a closed
+    sole trader is a person's name. The empty form tells readers it is closed.
+    """
+    if "заличен" in (row.get("Заглавие (Статус)") or "").lower():
+        return dict.fromkeys(FIELDS, "") | {"UIC_Query": row["UIC_Query"], "URL": row.get("URL") or "", "ЕИК/ПИК": row["UIC_Query"], "Заглавие (Статус)": CLOSED, "Състояние към дата": (row.get("Състояние към дата") or "").strip()}
     clean = {field: re.sub(r"[ \t]+", " ", (row.get(field) or "").strip()) for field in FIELDS}
     if not clean["Правна форма"] or PEOPLE.search(clean["Правна форма"]) or not (clean["Фирма/Наименование"] or clean["Заглавие (Статус)"]):
         return None

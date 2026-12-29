@@ -66,6 +66,16 @@ class ParserTests(unittest.TestCase):
         self.assertEqual((counts["new"], counts["changed"]), (1, 1))
         self.assertEqual([row["Адрес"] for row in store.rows() if row["UIC_Query"] == numbers[2]], ["ул. Първа № 1", "ул. Втора № 2"])
 
+    def test_struck_off_company_keeps_no_name(self):
+        (self.folder / "known_uics.txt").write_text("106617365\n")
+        store.append(store.company(self.record("106617365")))
+        gone = self.record("106617365", **{"Заглавие (Статус)": "ЕТ ТАЙНО ЛИЦЕ - Заличен търговец/ЮЛНЦ", "Състояние към дата": "30.12.2026г.", "Правна форма": ""})
+        self.assertEqual(self.run_once(Fake({"106617365": gone}), 90).counts["closed"], 1)
+        last = list(store.rows())[-1]
+        self.assertEqual((last["ЕИК/ПИК"], last["Правна форма"], last["Адрес"], last["Състояние към дата"]), ("106617365", "", "", "30.12.2026г."))
+        self.assertNotIn("ТАЙНО", self.text())
+        self.assertEqual(self.run_once(Fake({}), 90).register.asked.count("106617365"), 0)
+
     def test_errors_and_pauses_are_not_empty_pages(self):
         (self.folder / "known_uics.txt").write_text("106617365\n")
         self.run_once(Fake({"106617365": TimeoutError()}), 90)
