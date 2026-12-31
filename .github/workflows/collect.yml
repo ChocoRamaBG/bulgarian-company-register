@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   # Starts the chain again if a run was ever interrupted.
   schedule:
-    - cron: '37 1,13 * * *'
+    - cron: '37 */3 * * *'
 
 permissions:
   contents: write
@@ -43,7 +43,12 @@ jobs:
             git pull -q --rebase origin main
             git push -q origin HEAD:main
           done
+      # Also after a failure: the register is sometimes busy for a while.
       - name: Start the next run
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run collect.yml --ref main
+          FAILED: ${{ job.status != 'success' }}
+        run: |
+          if [ "$FAILED" = true ]; then sleep 900; fi
+          gh workflow run collect.yml --ref main

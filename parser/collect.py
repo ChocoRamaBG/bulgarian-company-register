@@ -15,7 +15,7 @@ from store import log
 
 PAGE = "https://portal.registryagency.bg/CR/Reports/ActiveConditionTabResult?uic="
 LIMIT_TEXT = "Достигнат е максимално допустимият брой заявки"
-PAUSE = 0.5
+PAUSE = 10  # The register allows about six pages a minute.
 WAITS = (60, 180, 600)  # When the register asks for a pause.
 NEW_GAP = 400  # Valid numbers without a company before we stop looking for newer ones.
 LABELS = {"UIC/PIC": "ЕИК", "ЕИК/ПИК": "ЕИК", "Company/Name": "Име", "Фирма/Наименование": "Име", "Legal form": "Форма", "Правна форма": "Форма",

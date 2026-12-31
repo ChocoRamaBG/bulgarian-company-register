@@ -10,7 +10,11 @@ if __name__ == "__main__":
     with sync_playwright() as play:
         page = play.chromium.launch().new_context(locale="bg-BG").new_page()
         for uic in samples:
-            found = collect.Register(page).read(uic)
+            try:
+                found = collect.Register(page).read(uic)
+            except Exception as error:  # A slow or busy register: try the next company.
+                print(uic, type(error).__name__)
+                continue
             row = store.company(found) if found else None
             if row and row["ЕИК/ПИК"] == uic and row["Населено място"] and row["Адрес"]:
                 print("The page is read correctly:", uic, row["Фирма/Наименование"], "|", row["Населено място"], "|", row["Състояние към дата"])

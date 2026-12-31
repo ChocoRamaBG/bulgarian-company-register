@@ -28,6 +28,7 @@ class ParserTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.object(store, "DATA", self.folder))
+        self.enterContext(patch.object(collect, "PAUSE", 0))
 
     def record(self, uic, **changes):
         return collect.parse(uic, "ПРИМЕР ООД", "състояние към дата: 29.12.2026г.", PAGE) | changes
